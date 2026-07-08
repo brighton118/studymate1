@@ -13,7 +13,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def verify_id_token(token: str) -> dict[str, Any]:
     initialize_firebase_admin()
     try:
-        return firebase_auth.verify_id_token(token)
+        return firebase_auth.verify_id_token(token, check_revoked=True)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
