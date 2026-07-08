@@ -6,7 +6,9 @@ import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { ErrorMessage } from "@/components/ui/StatusMessage";
 import { loginWithEmail, loginWithGoogle, registerWithEmail } from "@/lib/auth/client";
+import { getErrorMessage } from "@/lib/errors";
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,7 +30,7 @@ export function LoginForm() {
       }
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
+      setError(getErrorMessage(err, "Authentication failed"));
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,7 @@ export function LoginForm() {
       await loginWithGoogle();
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed");
+      setError(getErrorMessage(err, "Google sign-in failed"));
     } finally {
       setLoading(false);
     }
@@ -55,7 +57,7 @@ export function LoginForm() {
       </div>
       <Field label="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
       <Field label="Password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} />
-      {error ? <p className="rounded-md border border-coral/30 bg-coral/10 p-3 text-sm text-coral">{error}</p> : null}
+      {error ? <ErrorMessage>{error}</ErrorMessage> : null}
       <Button disabled={loading} type="submit">
         <Mail className="h-4 w-4" />
         {mode === "login" ? "Login" : "Create account"}

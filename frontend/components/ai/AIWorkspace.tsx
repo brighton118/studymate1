@@ -8,8 +8,10 @@ import { NoteForm } from "@/components/notes/NoteForm";
 import { MarkdownOutput } from "@/components/ai/MarkdownOutput";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ErrorMessage } from "@/components/ui/StatusMessage";
 import { deleteNote, updateNote } from "@/lib/api/notes";
 import { askStudyMate, runAIAction } from "@/lib/api/ai";
+import { getErrorMessage } from "@/lib/errors";
 import type { AIOutput, Note, NoteInput } from "@/types";
 
 const actions = [
@@ -43,7 +45,7 @@ export function AIWorkspace({
       const response = await runAIAction(token, currentNote.id, action);
       setOutputs((current) => [response.output, ...current]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI action failed");
+      setError(getErrorMessage(err, "AI action failed"));
     } finally {
       setBusy(null);
     }
@@ -58,7 +60,7 @@ export function AIWorkspace({
       setOutputs((current) => [response.output, ...current]);
       setQuestion("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Question failed");
+      setError(getErrorMessage(err, "Question failed"));
     } finally {
       setBusy(null);
     }
@@ -143,7 +145,7 @@ export function AIWorkspace({
             {busy === "ask" ? "Retrieving..." : "Ask"}
           </Button>
         </div>
-        {error ? <p className="rounded-md border border-coral/30 bg-coral/10 p-3 text-sm text-coral">{error}</p> : null}
+        {error ? <ErrorMessage>{error}</ErrorMessage> : null}
       </aside>
     </div>
   );

@@ -5,6 +5,8 @@ import { FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Field, TextArea } from "@/components/ui/Field";
+import { ErrorMessage } from "@/components/ui/StatusMessage";
+import { getErrorMessage } from "@/lib/errors";
 import type { Note, NoteInput } from "@/types";
 
 export function NoteForm({
@@ -30,7 +32,7 @@ export function NoteForm({
     try {
       await onSubmit({ title, course, topic, content });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save note");
+      setError(getErrorMessage(err, "Could not save note"));
     } finally {
       setSaving(false);
     }
@@ -44,7 +46,7 @@ export function NoteForm({
         <Field label="Topic" value={topic ?? ""} onChange={(event) => setTopic(event.target.value)} />
       </div>
       <TextArea label="Notes" value={content} onChange={(event) => setContent(event.target.value)} required className="min-h-[420px]" />
-      {error ? <p className="rounded-md border border-coral/30 bg-coral/10 p-3 text-sm text-coral">{error}</p> : null}
+      {error ? <ErrorMessage>{error}</ErrorMessage> : null}
       <Button disabled={saving} className="w-fit" type="submit">
         <Save className="h-4 w-4" />
         {saving ? "Saving..." : submitLabel}
