@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 import { AIWorkspace } from "@/components/ai/AIWorkspace";
 import { RequireAuth } from "@/components/auth/RequireAuth";
+import { ErrorMessage, LoadingMessage } from "@/components/ui/StatusMessage";
 import { useAuth } from "@/hooks/useAuth";
 import { listAIOutputs } from "@/lib/api/ai";
 import { getNote } from "@/lib/api/notes";
+import { getErrorMessage } from "@/lib/errors";
 import type { AIOutput, Note } from "@/types";
 
 export default function NoteWorkspacePage() {
@@ -26,14 +28,14 @@ export default function NoteWorkspacePage() {
         setNote(loadedNote);
         setOutputs(loadedOutputs);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load workspace"))
+      .catch((err) => setError(getErrorMessage(err, "Could not load workspace")))
       .finally(() => setLoading(false));
   }, [params.id, token]);
 
   return (
     <RequireAuth>
-      {loading ? <p className="rounded-lg border border-line bg-white p-5 text-muted">Loading note workspace...</p> : null}
-      {error ? <p className="rounded-md border border-coral/30 bg-coral/10 p-3 text-sm text-coral">{error}</p> : null}
+      {loading ? <LoadingMessage>Loading note workspace...</LoadingMessage> : null}
+      {error ? <ErrorMessage>{error}</ErrorMessage> : null}
       {!loading && note && token ? <AIWorkspace note={note} initialOutputs={outputs} token={token} /> : null}
     </RequireAuth>
   );

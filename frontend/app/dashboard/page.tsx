@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { DashboardHome } from "@/components/dashboard/DashboardHome";
+import { ErrorMessage } from "@/components/ui/StatusMessage";
 import { useAuth } from "@/hooks/useAuth";
 import { getStats } from "@/lib/api/auth";
 import { listNotes } from "@/lib/api/notes";
+import { getErrorMessage } from "@/lib/errors";
 import type { Note } from "@/types";
 
 export default function DashboardPage() {
@@ -22,13 +24,13 @@ export default function DashboardPage() {
         setNotes(notesResponse.notes);
         setTotalAIOutputs(stats.total_ai_outputs);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load dashboard"));
+      .catch((err) => setError(getErrorMessage(err, "Could not load dashboard")));
   }, [token]);
 
   return (
     <RequireAuth>
       {error ? (
-        <p className="rounded-md border border-coral/30 bg-coral/10 p-3 text-sm text-coral">{error}</p>
+        <ErrorMessage>{error}</ErrorMessage>
       ) : (
         <DashboardHome notes={notes} totalAIOutputs={totalAIOutputs} />
       )}
