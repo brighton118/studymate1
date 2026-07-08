@@ -66,8 +66,15 @@ export function AIWorkspace({
 
   async function remove() {
     if (!confirm("Delete this note and its AI outputs?")) return;
-    await deleteNote(token, currentNote.id);
-    router.push("/notes");
+    setBusy("delete");
+    setError(null);
+    try {
+      await deleteNote(token, currentNote.id);
+      router.push("/notes");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete note");
+      setBusy(null);
+    }
   }
 
   async function saveEdit(payload: NoteInput) {
@@ -90,9 +97,9 @@ export function AIWorkspace({
                 {editing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                 {editing ? "Cancel" : "Edit"}
               </Button>
-              <Button variant="danger" onClick={remove}>
+              <Button variant="danger" disabled={busy === "delete"} onClick={remove}>
                 <Trash2 className="h-4 w-4" />
-                Delete
+                {busy === "delete" ? "Deleting..." : "Delete"}
               </Button>
             </div>
           </div>
@@ -150,16 +157,30 @@ export function AIWorkspace({
 }
 
 function OutputCard({ output }: { output: AIOutput }) {
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
+
   async function copy() {
-    await navigator.clipboard.writeText(output.output);
+    try {
+      await navigator.clipboard.writeText(output.output);
+      setCopyState("copied");
+    } catch (err) {
+      console.error("Failed to copy output to clipboard", err);
+      setCopyState("error");
+    }
+    setTimeout(() => setCopyState("idle"), 2000);
   }
 
   return (
     <article className="rounded-md border border-line p-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-bold uppercase text-gold">{output.type.replace("_", " ")}</p>
-        <button className="focus-ring rounded-md p-2 text-muted hover:bg-paper" onClick={copy} title="Copy output" aria-label="Copy output">
-          <Clipboard className="h-4 w-4" />
+        <button
+          className="focus-ring rounded-md p-2 text-muted hover:bg-paper"
+          onClick={copy}
+          title={copyState === "error" ? "Copy failed" : copyState === "copied" ? "Copied" : "Copy output"}
+          aria-label="Copy output"
+        >
+          <Clipboard className={`h-4 w-4 ${copyState === "copied" ? "text-teal" : copyState === "error" ? "text-coral" : ""}`} />
         </button>
       </div>
       <div className="mt-3">

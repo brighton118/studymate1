@@ -22,8 +22,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     return observeAuth(async (nextUser) => {
       setUser(nextUser);
-      setToken(nextUser ? await getIdToken(nextUser) : null);
-      setLoading(false);
+      try {
+        setToken(nextUser ? await getIdToken(nextUser) : null);
+      } catch (err) {
+        console.error("Failed to retrieve auth token", err);
+        setToken(null);
+      } finally {
+        setLoading(false);
+      }
     });
   }, []);
 
