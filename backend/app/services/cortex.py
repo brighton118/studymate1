@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 import httpx
@@ -5,6 +6,8 @@ from fastapi import HTTPException, status
 
 from app.core.config import settings
 from app.services.prompts import STUDYMATE_SYSTEM_PROMPT
+
+logger = logging.getLogger(__name__)
 
 
 def _extract_text(payload: dict[str, Any]) -> str:
@@ -16,6 +19,13 @@ def _extract_text(payload: dict[str, Any]) -> str:
 
 
 def _raise_clean_error(response: httpx.Response) -> None:
+    # The upstream error body is not returned to clients, but discarding it
+    # silently makes failures hard to diagnose, so log it here.
+    logger.error(
+        "Cortex request failed with status %s: %s",
+        response.status_code,
+        response.text[:2000],
+    )
     detail_by_status = {
         401: "Invalid Cortex API key.",
         403: "Cortex rejected the request because the model is forbidden or quota is unavailable.",
@@ -66,7 +76,15 @@ async def generate_content(
     if response.status_code >= 400:
         _raise_clean_error(response)
 
-    raw = response.json()
+    try:
+        raw = response.json()
+    except ValueError as exc:
+        logger.error("Cortex returned a non-JSON response: %s", response.text[:2000])
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Cortex returned an invalid response.",
+        ) from exc
+
     text = _extract_text(raw)
     if not text:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Cortex returned an empty response.")
